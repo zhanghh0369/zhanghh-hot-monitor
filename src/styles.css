@@ -1,0 +1,803 @@
+/* ============================================================
+   Hot Monitor  Cyberpunk Terminal  Aceternity UI Design
+   色彩系统：深黑 + 电光青蓝 #00f5ff + 赛博紫 #a855f7
+   动效策略：仅 transform/opacity，尊重 prefers-reduced-motion
+   ============================================================ */
+
+/*  CSS 自定义属性（设计 Token）  */
+:root {
+  --bg-void:    #050508;
+  --bg-deep:    #0a0a14;
+  --bg-card:    rgba(10, 10, 22, 0.88);
+  --bg-glass:   rgba(12, 12, 28, 0.72);
+
+  --neon-cyan:    #00f5ff;
+  --neon-cyan-dim: rgba(0, 245, 255, 0.18);
+  --neon-purple:  #a855f7;
+  --neon-purple-dim: rgba(168, 85, 247, 0.18);
+  --neon-green:   #00ff9d;
+  --neon-red:     #ff4d6d;
+
+  --text-primary:   #e8eaf6;
+  --text-secondary: #8892b0;
+  --text-muted:     #3d4461;
+
+  --border-subtle:  rgba(0, 245, 255, 0.07);
+  --border-active:  rgba(0, 245, 255, 0.30);
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 30px;
+
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', ui-monospace, monospace;
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  color-scheme: dark;
+}
+
+/*  全局重置  */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  min-height: 100dvh;
+  background: var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/*  Google Fonts 异步加载（不影响 FCP） */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700;800&display=swap');
+
+/* ============================================================
+   扫描背景层（Aceternity BackgroundBeams 风格）
+   ============================================================ */
+.scan-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* 网格线 */
+.scan-bg__grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0, 245, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 245, 255, 0.028) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 100%);
+}
+
+/* 光束 */
+.scan-bg__beam {
+  position: absolute;
+  width: 1px;
+  height: 100%;
+  top: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    var(--neon-cyan) 40%,
+    transparent 100%
+  );
+  opacity: 0;
+  animation: beam-fall 8s ease-in-out infinite;
+  filter: blur(1px);
+}
+.scan-bg__beam--1 { left: 20%; animation-delay: 0s; }
+.scan-bg__beam--2 { left: 55%; animation-delay: 2.8s; }
+.scan-bg__beam--3 { left: 80%; animation-delay: 5.2s; }
+
+@keyframes beam-fall {
+  0%   { opacity: 0; transform: translateY(-20%); }
+  10%  { opacity: 0.6; }
+  80%  { opacity: 0.3; }
+  100% { opacity: 0; transform: translateY(20%); }
+}
+
+/* 上部晕染 */
+.scan-bg__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 90% 40% at 50% 0%,
+    rgba(0, 245, 255, 0.04) 0%,
+    transparent 70%
+  );
+}
+
+/* ============================================================
+   应用根布局
+   ============================================================ */
+.app-root {
+  position: relative;
+  z-index: 1;
+  width: min(1200px, calc(100% - 32px));
+  margin: 0 auto;
+  padding-bottom: 80px;
+}
+
+/* ============================================================
+   顶部状态栏
+   ============================================================ */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 0 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 0;
+}
+
+.top-bar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.top-bar__logo-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--neon-cyan);
+  box-shadow: 0 0 8px var(--neon-cyan);
+  animation: dot-pulse 2s ease-in-out infinite;
+}
+
+@keyframes dot-pulse {
+  0%, 100% { box-shadow: 0 0 6px var(--neon-cyan); }
+  50%       { box-shadow: 0 0 14px var(--neon-cyan), 0 0 28px rgba(0,245,255,0.4); }
+}
+
+.top-bar__logo-text {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--neon-cyan);
+  text-transform: uppercase;
+}
+
+.top-bar__version {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  padding: 3px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+}
+
+/*  实时时钟  */
+.live-clock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+}
+
+.live-clock__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--neon-green);
+  box-shadow: 0 0 6px var(--neon-green);
+}
+
+.live-clock__time {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--neon-cyan);
+  letter-spacing: 0.06em;
+}
+
+.live-clock__date {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* ============================================================
+   Hero Section
+   ============================================================ */
+.main-content {
+  padding-top: 72px;
+}
+
+.hero {
+  max-width: 760px;
+  margin-bottom: 56px;
+}
+
+.hero__eyebrow {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+/* Badge */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-glass);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.badge--pulse {
+  border-color: rgba(0, 255, 157, 0.3);
+  color: var(--neon-green);
+  animation: badge-glow 2s ease-in-out infinite;
+}
+
+@keyframes badge-glow {
+  0%, 100% { box-shadow: none; }
+  50%       { box-shadow: 0 0 12px rgba(0, 255, 157, 0.25); }
+}
+
+/* Hero Title */
+.hero__title {
+  font-size: clamp(2.8rem, 6vw, 5rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  margin-bottom: 24px;
+  color: var(--text-primary);
+}
+
+.hero__title-accent {
+  background: linear-gradient(135deg, var(--neon-cyan) 0%, var(--neon-purple) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero__sub {
+  font-size: 1.05rem;
+  color: var(--text-secondary);
+  margin-bottom: 40px;
+  line-height: 1.8;
+}
+
+/*  打字机  */
+.typewriter { font-family: inherit; }
+
+.typewriter-cursor {
+  display: inline-block;
+  font-weight: 800;
+  color: var(--neon-cyan);
+  margin-left: 2px;
+  animation: cursor-blink 0.8s step-end infinite;
+  transition: opacity 600ms ease;
+}
+
+@keyframes cursor-blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+.typewriter-cursor--fade {
+  animation: none;
+}
+
+/* ============================================================
+   搜索栏
+   ============================================================ */
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border-active);
+  border-radius: var(--radius-xl);
+  padding: 6px 6px 6px 18px;
+  margin-bottom: 24px;
+  transition: border-color 250ms ease, box-shadow 250ms ease;
+}
+
+.search-bar:focus-within {
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 0 3px rgba(0, 245, 255, 0.10), 0 0 24px rgba(0,245,255,0.08);
+}
+
+.search-bar__icon {
+  font-size: 1.3rem;
+  color: var(--text-muted);
+  margin-right: 10px;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.search-bar__input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-family: var(--font-sans);
+  caret-color: var(--neon-cyan);
+  min-width: 0;
+  padding: 10px 0;
+}
+
+.search-bar__input::placeholder {
+  color: var(--text-muted);
+}
+
+/* ============================================================
+   GlowButton  Aceternity HoverBorderGradient 风格
+   ============================================================ */
+@property --btn-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.glow-btn {
+  position: relative;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 999px;
+  outline: none;
+}
+
+.glow-btn::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--btn-angle),
+    var(--neon-purple),
+    var(--neon-cyan),
+    var(--neon-purple)
+  );
+  animation: btn-spin 2s linear infinite;
+  z-index: 0;
+}
+
+@keyframes btn-spin {
+  to { --btn-angle: 360deg; }
+}
+
+.glow-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.glow-btn:disabled::before {
+  animation-duration: 4s;
+}
+
+.glow-btn__inner {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 200ms;
+}
+
+.glow-btn:hover:not(:disabled) .glow-btn__inner {
+  background: rgba(10, 10, 30, 0.6);
+}
+
+.glow-btn__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(0,245,255,0.3);
+  border-top-color: var(--neon-cyan);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============================================================
+   来源选择 Chips
+   ============================================================ */
+.source-chips {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-glass);
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 200ms, color 200ms, background 200ms, box-shadow 200ms;
+  min-height: 44px;
+  user-select: none;
+}
+
+.chip:hover {
+  border-color: var(--border-active);
+  color: var(--text-primary);
+}
+
+.chip--active {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+  background: rgba(0, 245, 255, 0.06);
+  box-shadow: 0 0 10px rgba(0,245,255,0.10);
+}
+
+.chip__icon {
+  font-size: 0.95em;
+}
+
+/* ============================================================
+   状态带（扫描动效）
+   ============================================================ */
+.status-band {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  padding: 20px 24px;
+  margin-bottom: 40px;
+  backdrop-filter: blur(12px);
+}
+
+.status-band--loading { border-color: rgba(0,245,255,0.20); }
+.status-band--success { border-color: rgba(0,255,157,0.20); }
+.status-band--error   { border-color: rgba(255,77,109,0.20); }
+
+/* 扫描光束（来自 Aceternity BackgroundBeamsWithCollision 思路）*/
+.status-band__scanner {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.scanner-beam {
+  position: absolute;
+  left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+  box-shadow: 0 0 12px var(--neon-cyan), 0 0 30px rgba(0,245,255,0.3);
+  animation: scan-sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes scan-sweep {
+  0%   { top: 0; opacity: 0.9; }
+  100% { top: 100%; opacity: 0; }
+}
+
+.status-band__body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.status-band__indicator {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 6px;
+  letter-spacing: 0.08em;
+}
+
+.status-band__indicator--loading { background: var(--neon-cyan-dim); color: var(--neon-cyan); }
+.status-band__indicator--success { background: rgba(0,255,157,0.12); color: var(--neon-green); }
+.status-band__indicator--error   { background: rgba(255,77,109,0.12); color: var(--neon-red); }
+
+.status-band__msg {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  flex: 1;
+  min-width: 0;
+}
+
+.status-band__stats {
+  display: flex;
+  gap: 10px;
+}
+
+.stat {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.stat--ok  { background: rgba(0,255,157,0.10); color: var(--neon-green); }
+.stat--err { background: rgba(255,77,109,0.10); color: var(--neon-red); }
+
+/* ============================================================
+   结果区
+   ============================================================ */
+.results { }
+
+/*  SpotlightCard  */
+.spotlight-card {
+  position: relative;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  backdrop-filter: blur(14px);
+  overflow: hidden;
+  transition: border-color 300ms ease, box-shadow 300ms ease;
+}
+
+.spotlight-card:hover {
+  border-color: var(--border-active);
+  box-shadow: 0 0 0 1px rgba(0,245,255,0.08), 0 20px 48px rgba(0,0,0,0.5);
+}
+
+/* 追光叠加层 */
+.spotlight-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: inherit;
+}
+
+.spotlight-content {
+  position: relative;
+  z-index: 1;
+  padding: 24px;
+}
+
+/* 流光边框（AI 卡专用）*/
+@property --glow-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.glow-border::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--glow-angle),
+    transparent 30%,
+    var(--neon-purple) 45%,
+    var(--neon-cyan) 55%,
+    transparent 70%
+  );
+  animation: glow-spin 4s linear infinite;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.glow-border::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: calc(var(--radius-lg) - 1px);
+  background: var(--bg-card);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.glow-border .spotlight-content {
+  z-index: 2;
+}
+
+@keyframes glow-spin {
+  to { --glow-angle: 360deg; }
+}
+
+/*  AI 洞察卡  */
+.ai-insight-card {
+  margin-bottom: 28px;
+}
+
+.ai-insight-body {
+  font-size: 1rem;
+  line-height: 1.85;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/*  来源卡片网格  */
+.sources-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 18px;
+}
+
+.source-card {}
+
+.source-card--failed {
+  border-color: rgba(255,77,109,0.15) !important;
+}
+
+/*  卡片内通用样式  */
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.card-header__left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.card-icon {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.card-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-body {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.75;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: hidden;
+}
+
+.card-error {
+  margin-top: 12px;
+  font-size: 0.75rem;
+}
+
+.card-error summary {
+  color: var(--neon-red);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  opacity: 0.8;
+}
+
+.card-error code {
+  display: block;
+  margin-top: 8px;
+  padding: 10px;
+  background: rgba(255,77,109,0.06);
+  border-radius: var(--radius-sm);
+  color: rgba(255,77,109,0.85);
+  font-size: 0.72rem;
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+
+/* Pill 标签 */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pill--ok  { background: rgba(0,255,157,0.10); color: var(--neon-green); border: 1px solid rgba(0,255,157,0.2); }
+.pill--fail{ background: rgba(255,77,109,0.10); color: var(--neon-red);   border: 1px solid rgba(255,77,109,0.2); }
+.pill--ai  { background: var(--neon-purple-dim); color: var(--neon-purple); border: 1px solid rgba(168,85,247,0.3); }
+
+/* ============================================================
+   BlurFadeIn  Aceternity BlurFade 风格
+   ============================================================ */
+.blur-fade-in {
+  animation: blur-fade 450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes blur-fade {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+/* ============================================================
+   Footer
+   ============================================================ */
+.app-footer {
+  margin-top: 80px;
+  padding: 24px 0;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  gap: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+.footer-divider {
+  margin: 0 10px;
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 640px) {
+  .app-root { width: calc(100% - 24px); }
+  .hero__title { font-size: clamp(2.2rem, 9vw, 3rem); }
+  .search-bar { flex-wrap: wrap; padding: 10px 14px; border-radius: var(--radius-lg); }
+  .search-bar__input { min-width: 100%; padding: 8px 0; }
+  .glow-btn { width: 100%; justify-content: center; }
+  .glow-btn__inner { width: 100%; justify-content: center; padding: 14px; }
+  .sources-grid { grid-template-columns: 1fr; }
+  .top-bar { gap: 12px; }
+}
+
+/* ============================================================
+   prefers-reduced-motion  无障碍动效降级
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .blur-fade-in, .scan-bg__beam, .scanner-beam,
+  .glow-btn::before, .glow-border::before,
+  .typewriter-cursor, .top-bar__logo-dot,
+  .badge--pulse, .live-clock__dot {
+    animation: none !important;
+    transition: none !important;
+    filter: none !important;
+  }
+  .blur-fade-in { opacity: 1; transform: none; }
+}
